@@ -37,29 +37,25 @@ func (rules *AlertFile) Exporter() string {
 
 	// Remove override parameters for exporting purposes
 	for i, group := range rules.Groups {
-		var removedRules int
-		for j, rule := range group.Rules {
-			if rule.Enabled != nil && !*rule.Enabled {
-				// Remove from slice
-				ruleIdx := j - removedRules
-				rules.Groups[i].Rules = append(group.Rules[:ruleIdx], group.Rules[ruleIdx+1:]...)
-				removedRules++
-			} else {
-				group.Rules[j].Enabled = nil
-				group.Rules[j].OverrideRules = nil
+		filtered := rules.Groups[i].Rules[:0]
+		for _, rule := range group.Rules {
+			if rule.Enabled == nil || *rule.Enabled {
+				rule.Enabled = nil
+				rule.OverrideRules = nil
+				filtered = append(filtered, rule)
 			}
 		}
+		rules.Groups[i].Rules = filtered
 	}
 
 	// Go over it again and remove any empty groups
-	var removedGroups int
-	for i, group := range rules.Groups {
-		if len(group.Rules) == 0 {
-			groupIdx := i - removedGroups
-			rules.Groups = append(rules.Groups[:groupIdx], rules.Groups[groupIdx+1:]...)
-			removedGroups++
+	filtered := rules.Groups[:0]
+	for _, group := range rules.Groups {
+		if len(group.Rules) > 0 {
+			filtered = append(filtered, group)
 		}
 	}
+	rules.Groups = filtered
 
 	d, err := yaml.Marshal(&rules)
 	if err != nil {
