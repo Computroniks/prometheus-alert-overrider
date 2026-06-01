@@ -120,24 +120,34 @@ func extractFilterExpressions(input string) string {
 }
 
 func AppendFilters(input string, targetExpr string) string {
+	words := strings.Fields(targetExpr)
+	for i, word := range words {
+		matches, _ := regexp.MatchString("[a-zA-Z_:][a-zA-Z0-9_:]*", word)
+		if matches {
+			words[i] = appendFilterToMetric(input, word)
+		}
+	}
 
+	return strings.Join(words, " ")
+}
+
+// Append a filter to an individual metric
+func appendFilterToMetric(input string, metric string) string {
 	// Handle no brackets case
-	if !containsOperator("{", targetExpr) && !containsOperator("}", targetExpr) {
-		words := strings.Fields(targetExpr)
+	if !containsOperator("{", metric) && !containsOperator("}", metric) {
 		// Append brackets so the expr gets picked up by later proccessing
-		words[0] += "{}"
-		targetExpr = strings.Join(words, " ")
+		metric += "{}"
 	}
 
 	var separator = ","
 	// Handle empty brackets case
-	if containsOperator("{}", targetExpr) {
+	if containsOperator("{}", metric) {
 		separator = ""
 	}
 
-	bracketIndex := strings.Index(targetExpr, "}")
-	targetExpr = targetExpr[:bracketIndex] + separator + input + targetExpr[bracketIndex:]
-	return targetExpr
+	bracketIndex := strings.Index(metric, "}")
+	metric = metric[:bracketIndex] + separator + input + metric[bracketIndex:]
+	return metric
 }
 
 func NegateFilterExpression(input string) string {
